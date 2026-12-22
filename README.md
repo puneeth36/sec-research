@@ -1,5 +1,7 @@
 # SEC Filings Research Agent
 
+[![Evals](https://github.com/puneeth36/sec-research/actions/workflows/evals.yml/badge.svg)](https://github.com/puneeth36/sec-research/actions/workflows/evals.yml)
+
 A research assistant over SEC 10-K filings. Ask a question in plain English, for example *"How has Apple's supply-chain risk language changed over three years?"*, and get an answer with citations to the exact passages.
 
 It is paired with an evaluation harness that measures **retrieval precision**, **answer groundedness** and **judge agreement**.
@@ -22,6 +24,18 @@ The judge never marked an unsupported claim as supported, so **89.0% is a lower 
 - **"True and correctly cited" is not the same as "grounded".** Early agent answers made claims that are true and cited to the right filing, but that came from training knowledge rather than the retrieved chunks. Citations therefore include the chunk index (`[AAPL 2026-11-03 #9]`), so each one can be checked mechanically against what was actually retrieved.
 - **Validating the judge found a bug in the harness.** Judge agreement started at κ = 0.48. Reading the disagreements showed the citation parser was dropping grouped, list and table citations. Fixing the parser, not the judge, raised agreement to κ = 0.96.
 - **No retrieval-level abstention signal works reliably yet.** Cosine distance, reranker score and keyword-match count were each tested. None cleanly separates answerable questions from unanswerable ones, which points to abstention and clarification living in the agent.
+
+## Evals in CI
+
+Every push runs the golden set through GitHub Actions ([`.github/workflows/evals.yml`](.github/workflows/evals.yml)). If quality drops, the build fails. A prompt or retrieval change that makes answers worse breaks the build the same way a failing unit test would.
+
+| Gate | Runs on | Baseline | Fails below |
+| --- | --- | --- | --- |
+| Retrieval Hit@5 (strict) | every push | 0.667 | 0.625 |
+| Retrieval MRR (strict) | every push | 0.518 | 0.48 |
+| Groundedness (claims supported by retrieved chunks) | push to `main`, manual | 89.0% | 85% |
+
+The workflow starts a throwaway pgvector container, rebuilds the index from `chunks.jsonl`, and runs `evaluate.py` and `groundedness_eval.py` with threshold flags. Results appear in the job summary, and the per-claim groundedness audit is uploaded as an artifact. The thresholds allow for one retrieval miss and normal LLM variance.
 
 ## How it works
 
@@ -55,6 +69,7 @@ EDGAR ──▶ fetch ──▶ parse ──▶ chunk ──▶ embed + index (P
 | `index.py` | Creates the pgvector table, embeds and stores chunks |
 | `search.py` | Vector, keyword, RRF and rerank retrieval |
 | `agent.py` | Tool-calling research agent with citations |
+| `api.py` | FastAPI service: `POST /ask`, `GET /health` |
 | `evaluate.py` | Retrieval metrics (Hit@k, Precision@k, MRR, ±1-chunk tolerant) |
 | `groundedness_eval.py` | Claim-level groundedness scoring with an LLM judge |
 | `golden_set.jsonl` | 30 questions: 12 well-specified, 12 vague, 6 unanswerable controls |
@@ -75,7 +90,7 @@ EDGAR ──▶ fetch ──▶ parse ──▶ chunk ──▶ embed + index (P
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install anthropic voyageai pg8000 python-dotenv pydantic requests beautifulsoup4 lxml tiktoken
+pip install -r requirements.txt
 ```
 
 Create a `.env` file in the project root. Never commit it; it is already in `.gitignore`.
@@ -111,14 +126,30 @@ python evaluate.py          # retrieval metrics against the golden set
 python groundedness_eval.py # groundedness scoring
 ```
 
+### API
+
+```bash
+uvicorn api:app --reload
+```
+
+Open http://127.0.0.1:8000/docs for interactive docs, or call it directly:
+
+```bash
+curl -X POST http://127.0.0.1:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "How do Apple, Microsoft and NVIDIA each describe supply chain risk?"}'
+```
+
+The response contains `answer` (text with inline citations), `citations` (a list of `{ticker, filing_date, chunk_index}`) and `tool_calls` (each search the agent ran). Questions shorter than 10 characters return 422. A failure in Claude, Voyage or Postgres returns 502.
+
 ## Roadmap
 
 - [x] Corpus, parsing and chunking
 - [x] Hybrid retrieval with reranking
 - [x] Tool-calling agent with verifiable citations
 - [x] Retrieval and groundedness evals, with the judge validated against human labels
-- [ ] `POST /ask` endpoint in a FastAPI service
-- [ ] Evals in CI (GitHub Actions): fail the build if groundedness or Hit@5 regresses
+- [x] `POST /ask` endpoint in a FastAPI service
+- [x] Evals in CI (GitHub Actions): fail the build if groundedness or Hit@5 regresses
 - [ ] Tracing with Arize Phoenix
 - [ ] Retriever exposed as an MCP server
 - [ ] Hosted deployment (Supabase) and demo

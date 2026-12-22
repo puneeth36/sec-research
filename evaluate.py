@@ -1,4 +1,6 @@
+import argparse
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
@@ -56,7 +58,20 @@ def describe(values):
     return f"min={min(values):.4f} median={median(values):.4f} max={max(values):.4f}"
 
 
+def write_step_summary(markdown):
+    """Append to the GitHub Actions job summary when running in CI."""
+    summary_path = os.getenv("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as summary:
+            summary.write(markdown + "\n")
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Retrieval eval against the golden set")
+    parser.add_argument("--min-hit-at-5", type=float, help="Fail if strict overall Hit@5 is below this")
+    parser.add_argument("--min-mrr", type=float, help="Fail if strict overall MRR is below this")
+    args = parser.parse_args()
+
     load_dotenv()
     with GOLDEN_SET_PATH.open("r", encoding="utf-8") as source:
         questions = [json.loads(line) for line in source if line.strip()]
@@ -100,6 +115,7 @@ def main():
                     metrics[group][f"adjacent_{metric}"].append(value)
                 strict_hit_at_1 = bool(results and matches_evidence(results[0], expected))
                 strict_hit_at_5 = strict["recall_at_5"] > 0
+                metrics[group]["strict_hit_at_5"].append(float(strict_hit_at_5))
                 adjacent_hit_at_1 = bool(
                     results and matches_evidence(results[0], expected, tolerance=1)
                 )
@@ -190,6 +206,37 @@ def main():
             f"median={median(values['keyword_counts']):.1f} "
             f"max={max(values['keyword_counts'])}"
         )
+
+    answerable_groups = ("well_specified", "vague")
+    hits = [v for g in answerable_groups for v in metrics[g]["strict_hit_at_5"]]
+    mrrs = [v for g in answerable_groups for v in metrics[g]["strict_mrr"]]
+    hit_at_5 = sum(hits) / len(hits) if hits else 0.0
+    mrr = sum(mrrs) / len(mrrs) if mrrs else 0.0
+
+    gates = []
+    if args.min_hit_at_5 is not None:
+        gates.append(("Hit@5", hit_at_5, args.min_hit_at_5))
+    if args.min_mrr is not None:
+        gates.append(("MRR", mrr, args.min_mrr))
+
+    print(f"\nRETRIEVAL GATE (strict, n={len(hits)}): Hit@5={hit_at_5:.3f} MRR={mrr:.3f}")
+    rows = []
+    failed = False
+    for name, value, threshold in gates:
+        passed = value >= threshold
+        failed |= not passed
+        status = "PASS" if passed else "FAIL"
+        print(f"  {name}: {value:.3f} (threshold {threshold:.3f}) {status}")
+        rows.append(f"| {name} | {value:.3f} | {threshold:.3f} | {'✅' if passed else '❌'} |")
+
+    write_step_summary(
+        f"### Retrieval eval (strict, {len(hits)} answerable questions)\n\n"
+        "| Metric | Value | Threshold | Result |\n| --- | --- | --- | --- |\n"
+        + ("\n".join(rows) if rows else f"| Hit@5 | {hit_at_5:.3f} | – | – |\n| MRR | {mrr:.3f} | – | – |")
+        + "\n"
+    )
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

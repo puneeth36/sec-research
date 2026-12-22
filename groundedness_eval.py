@@ -1,8 +1,10 @@
+import argparse
 import contextlib
 import io
 import json
 import os
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -267,6 +269,21 @@ def judge_answer(question, answer, sources, judge_client, model):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Claim-level groundedness eval")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=RESULTS_PATH,
+        help="Results file. Existing records in it are reused (resume); use a new path for a fresh run.",
+    )
+    parser.add_argument(
+        "--min-groundedness",
+        type=float,
+        help="Fail if overall claims-grounded fraction (e.g. 0.85) is below this",
+    )
+    args = parser.parse_args()
+    results_path = args.output
+
     load_dotenv()
     questions = [
         json.loads(line)
@@ -278,10 +295,10 @@ def main():
         if item["answerability"] == "answerable"
     ]
     existing_records = []
-    if RESULTS_PATH.exists():
+    if results_path.exists():
         existing_records = [
             json.loads(line)
-            for line in RESULTS_PATH.read_text(encoding="utf-8").splitlines()
+            for line in results_path.read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
     completed_ids = {record["id"] for record in existing_records}
@@ -306,7 +323,7 @@ def main():
         host="localhost",
         port=5432,
         database="postgres",
-    ) as connection, RESULTS_PATH.open(
+    ) as connection, results_path.open(
         "a" if existing_records else "w",
         encoding="utf-8",
     ) as results_file:
@@ -389,7 +406,26 @@ def main():
         f"overall n={len(all_fractions)}: mean answer groundedness={macro:.1%}; "
         f"claims grounded={all_passed}/{all_claims} ({micro:.1%})"
     )
-    print(f"Per-claim audit saved to {RESULTS_PATH}")
+    print(f"Per-claim audit saved to {results_path}")
+
+    if args.min_groundedness is not None:
+        passed_gate = micro >= args.min_groundedness
+        status = "PASS" if passed_gate else "FAIL"
+        print(
+            f"\nGROUNDEDNESS GATE: {micro:.1%} claims grounded "
+            f"(threshold {args.min_groundedness:.1%}) {status}"
+        )
+        summary_path = os.getenv("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            with open(summary_path, "a", encoding="utf-8") as summary:
+                summary.write(
+                    f"### Groundedness eval ({len(all_fractions)} answers, {all_claims} claims)\n\n"
+                    "| Metric | Value | Threshold | Result |\n| --- | --- | --- | --- |\n"
+                    f"| Claims grounded | {all_passed}/{all_claims} ({micro:.1%}) | "
+                    f"{args.min_groundedness:.1%} | {'✅' if passed_gate else '❌'} |\n"
+                )
+        if not passed_gate:
+            sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -74,6 +74,12 @@ def dispatch_tool(name, tool_input, voyage_client, connection):
 
 
 def run_agent(question):
+    """Return only the answer text (used by the CLI and groundedness_eval.py)."""
+    return run_agent_with_trace(question)["answer"]
+
+
+def run_agent_with_trace(question):
+    """Return {"answer": str, "tool_calls": [{"name", "query", "ticker"}, ...]}."""
     load_dotenv()
     claude = anthropic.Anthropic()
     model = os.getenv("ANTHROPIC_MODEL", DEFAULT_MODEL)
@@ -86,6 +92,7 @@ def run_agent(question):
         database="postgres",
     )
     messages = [{"role": "user", "content": question}]
+    tool_calls = []
 
     try:
         for _ in range(MAX_ITERATIONS):
@@ -98,11 +105,12 @@ def run_agent(question):
             )
             messages.append({"role": "assistant", "content": response.content})
             if response.stop_reason != "tool_use":
-                return "\n".join(
+                answer = "\n".join(
                     block.text
                     for block in response.content
                     if block.type == "text"
                 )
+                return {"answer": answer, "tool_calls": tool_calls}
 
             tool_results = []
             for block in response.content:
@@ -114,6 +122,11 @@ def run_agent(question):
                     f"ticker={block.input.get('ticker') or 'all'}",
                     flush=True,
                 )
+                tool_calls.append({
+                    "name": block.name,
+                    "query": block.input.get("query"),
+                    "ticker": block.input.get("ticker"),
+                })
                 try:
                     result = dispatch_tool(
                         block.name,
@@ -130,7 +143,10 @@ def run_agent(question):
                 })
             messages.append({"role": "user", "content": tool_results})
 
-        return "Stopped after reaching the 10-turn tool-use limit."
+        return {
+            "answer": f"Stopped after reaching the {MAX_ITERATIONS}-turn tool-use limit.",
+            "tool_calls": tool_calls,
+        }
     finally:
         connection.close()
 

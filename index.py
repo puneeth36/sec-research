@@ -27,6 +27,9 @@ conn.run("""
         embedding vector(1024)
     )
 """)
+# Full-text search column used by search.py's keyword retriever.
+conn.run("ALTER TABLE chunks ADD COLUMN IF NOT EXISTS tsv tsvector")
+conn.run("CREATE INDEX IF NOT EXISTS chunks_tsv_idx ON chunks USING gin (tsv)")
 
 vo = voyageai.Client()
 
@@ -73,6 +76,9 @@ for i in range(0, len(chunks), batch_size):
 
     inserted_count += len(batch)
     print(f"Batch {i // batch_size + 1}/{batch_count}: {inserted_count} rows inserted")
+
+conn.run("UPDATE chunks SET tsv = to_tsvector('english', text)")
+conn.run("COMMIT")
 
 row_count = conn.run("SELECT COUNT(*) FROM chunks")
 print(row_count)

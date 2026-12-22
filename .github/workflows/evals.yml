@@ -1,0 +1,90 @@
+name: Evals
+
+# Retrieval eval runs on every push. Groundedness eval (agent + LLM judge,
+# ~24 Claude agent runs) runs on pushes to main and on manual trigger.
+# Either one falling below its threshold fails the build.
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      run_groundedness:
+        description: "Run the groundedness eval (uses Claude API credits)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Baselines (Dec 2026): Hit@5 0.667, MRR 0.518, groundedness 89.0%.
+  # Thresholds leave room for one retrieval miss and normal LLM variance.
+  MIN_HIT_AT_5: "0.625"
+  MIN_MRR: "0.48"
+  MIN_GROUNDEDNESS: "0.85"
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          # Throwaway database that exists only for this CI run.
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGPASSWORD: postgres
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check API keys are configured
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$VOYAGE_API_KEY" ]; then
+            echo "::error::Add ANTHROPIC_API_KEY and VOYAGE_API_KEY as repository secrets (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Build index (embed chunks.jsonl into pgvector)
+        run: python index.py
+
+      - name: Retrieval eval (gate on Hit@5 and MRR)
+        run: python evaluate.py --min-hit-at-5 "$MIN_HIT_AT_5" --min-mrr "$MIN_MRR"
+
+      - name: Groundedness eval (gate on claims grounded)
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || inputs.run_groundedness)
+        run: >-
+          python groundedness_eval.py
+          --output ci_groundedness_results.jsonl
+          --min-groundedness "$MIN_GROUNDEDNESS"
+
+      - name: Upload groundedness audit
+        if: always() && hashFiles('ci_groundedness_results.jsonl') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: groundedness-results
+          path: ci_groundedness_results.jsonl

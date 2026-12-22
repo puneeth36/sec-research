@@ -22,3 +22,5 @@ filings/
 
 # Partial run, superseded by groundedness_results.jsonl
 groundedness_results_incomplete.jsonl
+# CI groundedness output (uploaded as a workflow artifact)
+ci_groundedness_results.jsonl
