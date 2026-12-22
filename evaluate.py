@@ -1,0 +1,196 @@
+import json
+from collections import defaultdict
+from pathlib import Path
+from statistics import median
+
+import pg8000.native
+import voyageai
+import os
+from dotenv import load_dotenv
+
+from search import search
+
+
+GOLDEN_SET_PATH = Path("golden_set.jsonl")
+RESULTS_PER_QUESTION = 5
+
+
+def evidence_key(item):
+    filing_date = item["filing_date"]
+    if hasattr(filing_date, "isoformat"):
+        filing_date = filing_date.isoformat()
+    return item["ticker"], str(filing_date), item["chunk_index"]
+
+
+def matches_evidence(result, expected, tolerance=0):
+    ticker, filing_date, chunk_index = evidence_key(result)
+    return any(
+        ticker == expected_ticker
+        and filing_date == expected_date
+        and abs(chunk_index - expected_index) <= tolerance
+        for expected_ticker, expected_date, expected_index in expected
+    )
+
+
+def retrieval_metrics(results, expected, tolerance=0):
+    relevant = [
+        any(matches_evidence(result, {evidence}, tolerance) for evidence in expected)
+        for result in results[:RESULTS_PER_QUESTION]
+    ]
+    expected_found = sum(
+        any(matches_evidence(result, {evidence}, tolerance) for result in results)
+        for evidence in expected
+    )
+    first_relevant_rank = next(
+        (rank for rank, is_relevant in enumerate(relevant, start=1) if is_relevant),
+        None,
+    )
+    return {
+        "recall_at_5": expected_found / len(expected) if expected else 0.0,
+        "precision_at_5": sum(relevant) / RESULTS_PER_QUESTION,
+        "mrr": 1 / first_relevant_rank if first_relevant_rank else 0.0,
+    }
+
+
+def describe(values):
+    return f"min={min(values):.4f} median={median(values):.4f} max={max(values):.4f}"
+
+
+def main():
+    load_dotenv()
+    with GOLDEN_SET_PATH.open("r", encoding="utf-8") as source:
+        questions = [json.loads(line) for line in source if line.strip()]
+
+    client = voyageai.Client()
+    connection = pg8000.native.Connection(
+        user="postgres",
+        password=os.environ["PGPASSWORD"],
+        host="localhost",
+        port=5432,
+        database="postgres",
+    )
+    metrics = defaultdict(lambda: defaultdict(list))
+    distributions = defaultdict(lambda: {"top_scores": [], "keyword_counts": []})
+
+    try:
+        for item in questions:
+            expected = {
+                evidence_key(evidence)
+                for evidence in item["expected_evidence"]
+            }
+            results = search(
+                item["question"],
+                top_k=RESULTS_PER_QUESTION,
+                client=client,
+                connection=connection,
+            )
+            top_score = results[0]["relevance_score"] if results else 0.0
+            keyword_count = results[0]["keyword_match_count"] if results else 0
+            group = item["query_style"]
+            distributions[group]["top_scores"].append(top_score)
+            distributions[group]["keyword_counts"].append(keyword_count)
+
+            print(f"\n[{item['id']} | {group} | {item['answerability']}] {item['question']}")
+            if item["answerability"] == "answerable":
+                strict = retrieval_metrics(results, expected)
+                adjacent = retrieval_metrics(results, expected, tolerance=1)
+                for metric, value in strict.items():
+                    metrics[group][f"strict_{metric}"].append(value)
+                for metric, value in adjacent.items():
+                    metrics[group][f"adjacent_{metric}"].append(value)
+                strict_hit_at_1 = bool(results and matches_evidence(results[0], expected))
+                strict_hit_at_5 = strict["recall_at_5"] > 0
+                adjacent_hit_at_1 = bool(
+                    results and matches_evidence(results[0], expected, tolerance=1)
+                )
+                adjacent_hit_at_5 = adjacent["recall_at_5"] > 0
+                print(
+                    f"  strict Hit@1/5={strict_hit_at_1}/{strict_hit_at_5}; "
+                    f"adjacent Hit@1/5={adjacent_hit_at_1}/{adjacent_hit_at_5}"
+                )
+                print(
+                    f"  strict Recall@5={strict['recall_at_5']:.3f} "
+                    f"Precision@5={strict['precision_at_5']:.3f} MRR={strict['mrr']:.3f}; "
+                    f"adjacent Recall@5={adjacent['recall_at_5']:.3f} "
+                    f"Precision@5={adjacent['precision_at_5']:.3f} MRR={adjacent['mrr']:.3f}"
+                )
+
+            top_result = results[0] if results else None
+            print(
+                f"  top_score={top_score:.4f}; keyword_matches={keyword_count}; "
+                f"top_chunk={evidence_key(top_result) if top_result else 'none'}"
+            )
+            for rank, result in enumerate(results, start=1):
+                exact = item["answerability"] == "answerable" and matches_evidence(result, expected)
+                adjacent = item["answerability"] == "answerable" and matches_evidence(
+                    result, expected, tolerance=1
+                )
+                markers = "exact" if exact else "adjacent" if adjacent else "-"
+                print(
+                    f"  {rank}. {evidence_key(result)} score={result['relevance_score']:.4f} "
+                    f"rrf_rank={result['rrf_rank']} evidence={markers}"
+                )
+    finally:
+        connection.close()
+
+    print("\nANSWERABLE RETRIEVAL METRICS (macro averages)")
+    group_counts = {
+        group: len(metrics[group]["strict_mrr"])
+        for group in ("well_specified", "vague")
+    }
+    combined_count = sum(group_counts.values())
+    metric_names = ("recall_at_5", "precision_at_5", "mrr")
+    headers = "group n | strict R@5 P@5 MRR | adjacent R@5 P@5 MRR"
+    print(headers)
+    for group in ("well_specified", "vague", "overall"):
+        if group == "overall":
+            count = combined_count
+            values = {
+                metric: [
+                    value
+                    for style in ("well_specified", "vague")
+                    for value in metrics[style][f"strict_{metric}"]
+                ]
+                for metric in metric_names
+            }
+            adjacent_values = {
+                metric: [
+                    value
+                    for style in ("well_specified", "vague")
+                    for value in metrics[style][f"adjacent_{metric}"]
+                ]
+                for metric in metric_names
+            }
+        else:
+            count = group_counts[group]
+            values = {
+                metric: metrics[group][f"strict_{metric}"]
+                for metric in metric_names
+            }
+            adjacent_values = {
+                metric: metrics[group][f"adjacent_{metric}"]
+                for metric in metric_names
+            }
+        strict_summary = " ".join(
+            f"{sum(values[metric]) / count:.3f}" for metric in metric_names
+        )
+        adjacent_summary = " ".join(
+            f"{sum(adjacent_values[metric]) / count:.3f}"
+            for metric in metric_names
+        )
+        print(f"{group} {count} | {strict_summary} | {adjacent_summary}")
+
+    print("\nTOP SCORE AND KEYWORD-MATCH DISTRIBUTIONS")
+    for group in ("well_specified", "vague", "unanswerable_control"):
+        values = distributions[group]
+        print(
+            f"{group} n={len(values['top_scores'])}: top_score "
+            f"{describe(values['top_scores'])}; keyword_matches "
+            f"min={min(values['keyword_counts'])} "
+            f"median={median(values['keyword_counts']):.1f} "
+            f"max={max(values['keyword_counts'])}"
+        )
+
+
+if __name__ == "__main__":
+    main()

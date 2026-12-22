@@ -1,0 +1,211 @@
+
+SEC filings retrieval baseline
+Generated: 2026-12-16
+Corpus: 641 chunks; chunk indices are zero-based
+Vector: voyage-3 query embeddings, pgvector cosine distance (<=>), lower is closer
+Keyword: English plainto_tsquery with ts_rank, higher is stronger
+Fusion: Reciprocal Rank Fusion, k=60, top 20 candidates per source
+Reranker: Voyage rerank-2, top 5 from the fused candidates
+Each stage below records rank | ticker | filing date | chunk index | stage score [| previous RRF rank].
+
+Score-band observations from these runs (relevance scores are signals, not probabilities):
+- Clear, disambiguated targets: 0.8703-0.9005.
+- Vague but answerable queries: working band 0.64-0.71; supply-chain reranked top five were 0.6434-0.6620.
+- Unanswerable France control: 0.4757-0.5380.
+- Caveat: the vague AI query returned two questionable Apple financial chunks at 0.7120 and 0.7064; its full reranked top-five range was 0.5913-0.7120. Bands overlap with false positives and need validation before setting an abstention threshold.
+- Prior prediction (assistant): reranker relevance scores would be a cleaner standalone abstention signal than cosine distance. Outcome: too optimistic; the vague AI query omitted the directly relevant Microsoft datacenter passage from its top five while promoting questionable Apple financial chunks above 0.70. Do not select a threshold from these examples alone; evaluate against the golden set and consider clarification for ambiguous queries.
+
+ORIGINAL QUERY: supply chain risk
+VECTOR TOP 5 (cosine distance)
+1 | AAPL | 2024-11-01 | 6 | 0.586026
+2 | NVDA | 2026-02-25 | 22 | 0.594834
+3 | AAPL | 2025-10-31 | 9 | 0.602247
+4 | NVDA | 2025-02-26 | 23 | 0.602782
+5 | AAPL | 2025-10-31 | 6 | 0.607007
+KEYWORD TOP 5 (ts_rank)
+1 | NVDA | 2024-02-21 | 15 | 0.506039
+2 | NVDA | 2024-02-21 | 38 | 0.482432
+3 | AAPL | 2024-11-01 | 6 | 0.480298
+4 | NVDA | 2024-02-21 | 21 | 0.460587
+5 | NVDA | 2025-02-26 | 21 | 0.460587
+RRF TOP 5 (RRF score | vector rank | keyword rank)
+1 | AAPL | 2024-11-01 | 6 | 0.032266 | 1 | 3
+2 | AAPL | 2025-10-31 | 9 | 0.029387 | 3 | 14
+3 | AAPL | 2025-10-31 | 6 | 0.029274 | 5 | 12
+4 | NVDA | 2025-02-26 | 21 | 0.029274 | 12 | 5
+5 | AAPL | 2026-11-03 | 7 | 0.029199 | 8 | 9
+RERANK TOP 5 (relevance | previous RRF rank)
+1 | AAPL | 2025-10-31 | 9 | 0.662007 | 2
+2 | AAPL | 2026-11-03 | 10 | 0.654419 | 7
+3 | NVDA | 2026-02-25 | 17 | 0.648541 | 8
+4 | AAPL | 2024-11-01 | 8 | 0.643874 | 15
+5 | AAPL | 2024-11-01 | 9 | 0.643381 | 19
+
+ORIGINAL QUERY: artificial intelligence investment
+VECTOR TOP 5 (cosine distance)
+1 | MSFT | 2024-07-30 | 3 | 0.563943
+2 | AAPL | 2026-11-03 | 15 | 0.564533
+3 | MSFT | 2026-07-29 | 12 | 0.572656
+4 | MSFT | 2026-07-29 | 2 | 0.594871
+5 | MSFT | 2024-07-30 | 18 | 0.597624
+KEYWORD TOP 5 (ts_rank)
+1 | AAPL | 2026-11-03 | 15 | 0.807928
+2 | AAPL | 2026-11-03 | 9 | 0.601836
+3 | AAPL | 2026-11-03 | 3 | 0.554222
+4 | AAPL | 2026-11-03 | 14 | 0.433134
+5 | AAPL | 2026-11-03 | 21 | 0.298522
+RRF TOP 5 (RRF score | vector rank | keyword rank)
+1 | AAPL | 2026-11-03 | 15 | 0.032522 | 2 | 1
+2 | MSFT | 2024-07-30 | 2 | 0.026993 | 9 | 20
+3 | MSFT | 2025-07-30 | 2 | 0.026172 | 14 | 19
+4 | MSFT | 2024-07-30 | 3 | 0.016393 | 1 | -
+5 | AAPL | 2026-11-03 | 9 | 0.016129 | - | 2
+RERANK TOP 5 (relevance | previous RRF rank)
+1 | AAPL | 2026-11-03 | 29 | 0.712009 | 18
+2 | AAPL | 2026-11-03 | 28 | 0.706417 | 14
+3 | AAPL | 2026-11-03 | 3 | 0.618775 | 6
+4 | MSFT | 2024-07-30 | 17 | 0.611545 | 16
+5 | MSFT | 2025-07-30 | 12 | 0.591313 | 19
+
+ORIGINAL QUERY: what is the capital of France
+VECTOR TOP 5 (cosine distance)
+1 | MSFT | 2026-07-29 | 12 | 0.786973
+2 | MSFT | 2024-07-30 | 8 | 0.798557
+3 | AAPL | 2025-10-31 | 4 | 0.801995
+4 | MSFT | 2025-07-30 | 69 | 0.804914
+5 | MSFT | 2024-07-30 | 35 | 0.806865
+KEYWORD TOP 5
+(no matches)
+RRF TOP 5 (RRF score | vector rank | keyword rank)
+1 | MSFT | 2026-07-29 | 12 | 0.016393 | 1 | -
+2 | MSFT | 2024-07-30 | 8 | 0.016129 | 2 | -
+3 | AAPL | 2025-10-31 | 4 | 0.015873 | 3 | -
+4 | MSFT | 2025-07-30 | 69 | 0.015625 | 4 | -
+5 | MSFT | 2024-07-30 | 35 | 0.015385 | 5 | -
+RERANK TOP 5 (relevance | previous RRF rank)
+1 | MSFT | 2025-07-30 | 28 | 0.537989 | 15
+2 | MSFT | 2026-07-29 | 30 | 0.499628 | 13
+3 | MSFT | 2026-07-29 | 70 | 0.493604 | 10
+4 | MSFT | 2024-07-30 | 2 | 0.484486 | 8
+5 | MSFT | 2024-07-30 | 8 | 0.475652 | 2
+
+DISAMBIGUATED QUERY: Microsoft investments in AI datacenters, components, and energy resources
+VECTOR TOP 5 (cosine distance)
+1 | MSFT | 2024-07-30 | 3 | 0.427728
+2 | MSFT | 2026-07-29 | 12 | 0.449793
+3 | MSFT | 2024-07-30 | 2 | 0.477666
+4 | MSFT | 2026-07-29 | 2 | 0.478177
+5 | MSFT | 2025-07-30 | 2 | 0.491355
+KEYWORD TOP 5 (ts_rank)
+1 | MSFT | 2024-07-30 | 11 | 0.380979
+2 | MSFT | 2026-07-29 | 30 | 0.248650
+3 | MSFT | 2024-07-30 | 35 | 0.219019
+4 | MSFT | 2026-07-29 | 7 | 0.209737
+5 | MSFT | 2025-07-30 | 7 | 0.166472
+RRF TOP 5 (RRF score | vector rank | keyword rank)
+1 | MSFT | 2024-07-30 | 11 | 0.030886 | 9 | 1
+2 | MSFT | 2024-07-30 | 3 | 0.016393 | 1 | -
+3 | MSFT | 2026-07-29 | 12 | 0.016129 | 2 | -
+4 | MSFT | 2026-07-29 | 30 | 0.016129 | - | 2
+5 | MSFT | 2024-07-30 | 2 | 0.015873 | 3 | -
+RERANK TOP 5 (relevance | previous RRF rank)
+1 | MSFT | 2026-07-29 | 12 | 0.900515 | 3
+2 | MSFT | 2026-07-29 | 11 | 0.812614 | 17
+3 | MSFT | 2026-07-29 | 30 | 0.691688 | 4
+4 | MSFT | 2024-07-30 | 35 | 0.660939 | 6
+5 | MSFT | 2024-07-30 | 11 | 0.646892 | 1
+
+DISAMBIGUATED QUERY: Apple artificial intelligence models intensify cybersecurity attack risks
+VECTOR TOP 5 (cosine distance)
+1 | AAPL | 2026-11-03 | 15 | 0.379674
+2 | AAPL | 2026-11-03 | 16 | 0.461719
+3 | AAPL | 2026-11-03 | 11 | 0.487661
+4 | AAPL | 2024-11-01 | 13 | 0.509099
+5 | AAPL | 2025-10-31 | 13 | 0.532710
+KEYWORD TOP 5 (ts_rank)
+1 | AAPL | 2026-11-03 | 15 | 0.970770
+RRF TOP 5 (RRF score | vector rank | keyword rank)
+1 | AAPL | 2026-11-03 | 15 | 0.032787 | 1 | 1
+2 | AAPL | 2026-11-03 | 16 | 0.016129 | 2 | -
+3 | AAPL | 2026-11-03 | 11 | 0.015873 | 3 | -
+4 | AAPL | 2024-11-01 | 13 | 0.015625 | 4 | -
+5 | AAPL | 2025-10-31 | 13 | 0.015385 | 5 | -
+RERANK TOP 5 (relevance | previous RRF rank)
+1 | AAPL | 2026-11-03 | 15 | 0.870332 | 1
+2 | AAPL | 2026-11-03 | 11 | 0.604336 | 3
+3 | MSFT | 2026-07-29 | 15 | 0.599309 | 12
+4 | MSFT | 2024-07-30 | 20 | 0.567355 | 19
+5 | AAPL | 2026-11-03 | 16 | 0.518521 | 2
+
+INITIAL GOLDEN-SET EVALUATION
+Run date: 2026-12-16
+Metric: exact evidence match requires ticker, filing date, and chunk index equality.
+Adjacent-tolerant match allows chunk index +/-1 within the same ticker and filing.
+Unanswerable controls are excluded from retrieval hit rates.
+
+ANSWERABLE RETRIEVAL METRICS
+Group | n | strict Hit@1 | strict Hit@5 | adjacent Hit@1 | adjacent Hit@5
+Well-specified | 12 | 8/12 (66.7%) | 10/12 (83.3%) | 8/12 (66.7%) | 11/12 (91.7%)
+Vague | 12 | 3/12 (25.0%) | 6/12 (50.0%) | 4/12 (33.3%) | 8/12 (66.7%)
+Overall | 24 | 11/24 (45.8%) | 16/24 (66.7%) | 12/24 (50.0%) | 19/24 (79.2%)
+
+TOP RERANKER SCORE AND KEYWORD-MATCH DISTRIBUTIONS
+Group | n | top score min/median/max | keyword matches min/median/max
+Well-specified answerable | 12 | 0.3444 / 0.8929 / 0.9724 | 0 / 0 / 15
+Vague answerable | 12 | 0.3830 / 0.6956 / 0.7804 | 0 / 0 / 39
+Unanswerable controls | 6 | 0.2755 / 0.3798 / 0.5140 | 0 / 0 / 0
+
+UNANSWERABLE CONTROL DETAILS
+Question | top reranker score | keyword matches | top retrieved chunk
+Capital of France | 0.5096 | 0 | MSFT 2024-07-30 chunk 2
+Current EUR/USD exchange rate | 0.5140 | 0 | NVDA 2024-02-21 chunk 48
+Tesla Q2 2025 deliveries | 0.3986 | 0 | AAPL 2026-11-03 chunk 26
+2025 FIFA Club World Cup winner | 0.3610 | 0 | AAPL 2025-10-31 chunk 22
+Paris temperature on 2025-12-15 | 0.2755 | 0 | AAPL 2025-10-31 chunk 23
+Number of Jupiter's moons | 0.3238 | 0 | MSFT 2024-07-30 chunk 41
+
+THRESHOLD OBSERVATION
+The highest control score is 0.5140. Two of 24 answerable questions also scored at or below 0.5140. In this sample, a cutoff of 0.515 would reject all six controls but also reject 2/24 answerable cases. This is descriptive only, not a selected threshold; expand and validate the golden set before setting production behavior.
+
+FOLLOW-UP CHECKS ON THE SAME EVALUATION RUN
+Answerable questions with zero keyword matches: 17/24. Therefore, zero keyword matches does not distinguish unanswerable controls from answerable questions.
+Answerable questions at or below score 0.515:
+- GS019 (well-specified): 0.3444, zero keyword matches.
+- GS020 (vague): 0.3830, zero keyword matches.
+The low-score answerable cases are not both vague, so the observed misses do not support a simple "clarify vague questions" explanation for threshold errors.
+
+INITIAL GROUNDEDNESS EVALUATION
+Run date: 2026-12-17
+Method: parse cited answer claims, retrieve each referenced ticker/date/chunk from Postgres, and ask a separate Claude judge whether each claim is entailed by the cited text only. Missing or invalid citations fail. Claim segmentation is heuristic (sentence and semicolon splitting with same-line citation association).
+Detailed claim-level records: groundedness_results.jsonl
+Overall: 589/720 claims supported (81.8%); mean per-answer groundedness 82.4% across 24 answerable questions.
+Well-specified: 252/302 claims supported (83.4%); mean per-answer groundedness 84.4% across 12 questions.
+Vague: 337/418 claims supported (80.6%); mean per-answer groundedness 80.4% across 12 questions.
+Uncited claims: 108/720 (15.0%), counted unsupported.
+Caveat: these are first-pass LLM-judge estimates with heuristic claim segmentation, not human-verified labels. Review low-scoring answers and judge disagreements before treating the number as a quality guarantee.
+
+MANUAL REVIEW OF THE 108 CITATION-FREE CLAIM FRAGMENTS
+Category | Count | Claim IDs
+List/table items inheriting a later, parent, or grouped citation | 61 | GS002 C35-C39; GS003 C10-C11; GS004 C14-C15,C29-C31; GS005 C12-C13; GS006 C5-C17; GS009 C18-C25; GS010 C20-C24; GS017 C6-C8,C38-C42; GS018 C12-C14; GS020 C19-C22; GS024 C8-C13
+Meta/framing | 38 | GS002 C1,C34; GS003 C1; GS004 C1-C2; GS005 C1-C2,C28; GS006 C1; GS007 C1; GS009 C1-C2; GS010 C1-C2; GS011 C1; GS012 C1; GS013 C1-C2; GS014 C1-C2; GS015 C1-C2; GS016 C1; GS017 C1-C2,C37; GS018 C1-C2,C46; GS019 C1; GS021 C1; GS022 C1; GS023 C1-C2; GS024 C1-C3,C7
+Limitations about retrieved evidence | 5 | GS005 C27,C29; GS011 C28; GS019 C15; GS022 C16
+Genuinely uncited factual assertions | 4 | GS006 C54; GS008 C1-C3
+
+ARTIFACT-EXCLUDED GROUNDEDNESS RATE
+Strict judge score remains 589/720 (81.8%). Excluding 61 list/table citation-boundary fragments, 38 framing statements, and 5 evidence-limit statements leaves 616 claim fragments. The unchanged 589 judged-supported claims yield 589/616 = 95.6%. Four manually identified assertions remain genuinely uncited. This adjusted figure is provisional: it removes categorized fragments but does not extrapolate judge errors from the manual sample.
+
+MANUAL JUDGE VALIDATION
+Sample: 50 claims, balanced by query style and prior judge verdict (25 judge-pass, 25 judge-fail).
+Agreement: 37/50 (74.0%); Cohen's kappa = 0.480; TP=25, TN=12, FP=0, FN=13.
+Most disagreements were judge false negatives on later-list citations, grouped multi-chunk citation syntax, or directly supported claims. The sample is deliberately balanced, so these agreement statistics are sample-specific rather than population estimates.
+Claim-by-claim labels: groundedness_manual_audit.jsonl
+
+GROUNDEDNESS FOLLOW-UP AFTER CITATION-PARSER FIX
+Run date: 2026-12-17
+Fixes: grouped #N, #M citations expand to individual chunks; list items inherit list/parent/trailing citations; table rows inherit caption or final-row citations.
+Overall: 612/688 claims supported (89.0%) across 24 answerable questions; 0 citations referenced missing chunks.
+Well-specified: 283/316 claims supported (89.6%); vague: 366/406 (90.1%).
+Fresh manual judge-validation sample: 50 unique claims, balanced by query style and prior judge verdict, excluding the previous sample.
+Agreement: 49/50 (98.0%); Cohen's kappa = 0.960; TP=25, TN=24, FP=0, FN=1.
+Claim-by-claim labels: groundedness_manual_audit_v2.jsonl
+Caveat: the judge-validation sample is balanced rather than prevalence-weighted; agreement is sample-specific. The groundedness score remains a first-pass LLM-judge estimate with heuristic claim segmentation.

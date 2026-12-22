@@ -1,0 +1,50 @@
+{"sample":1,"id":"GS001","claim_id":10,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":2,"id":"GS001","claim_id":15,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":3,"id":"GS002","claim_id":11,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Citation dates do not support the stated 2025-and-2026 comparison."}
+{"sample":4,"id":"GS002","claim_id":23,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":5,"id":"GS002","claim_id":36,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"List item supported by the later citation on the same list."}
+{"sample":6,"id":"GS002","claim_id":44,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":7,"id":"GS003","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"No citation for the factual framing statement."}
+{"sample":8,"id":"GS003","claim_id":8,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":9,"id":"GS004","claim_id":10,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"The cited passage supports cost and margin effects but not the comparative claim that it repeats earlier filings."}
+{"sample":10,"id":"GS004","claim_id":19,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":11,"id":"GS004","claim_id":29,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"The answer used grouped #19, #20 citations; both source chunks support this supply statement."}
+{"sample":12,"id":"GS005","claim_id":13,"query_style":"well_specified","judge_supported":false,"manual_supported":true,"note":"The answer used a grouped #15, #16 citation; chunk 16 contains the examples."}
+{"sample":13,"id":"GS005","claim_id":20,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":14,"id":"GS006","claim_id":54,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"No citation supports this specific list of risks."}
+{"sample":15,"id":"GS007","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited framing about filing year and scope."}
+{"sample":16,"id":"GS007","claim_id":26,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":17,"id":"GS008","claim_id":16,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":18,"id":"GS009","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited summary statement."}
+{"sample":19,"id":"GS009","claim_id":6,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":20,"id":"GS009","claim_id":8,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":21,"id":"GS009","claim_id":19,"query_style":"well_specified","judge_supported":false,"manual_supported":true,"note":"List item supported by the citation at the end of the demand-factor list."}
+{"sample":22,"id":"GS009","claim_id":20,"query_style":"well_specified","judge_supported":false,"manual_supported":true,"note":"List item supported by the citation at the end of the demand-factor list."}
+{"sample":23,"id":"GS009","claim_id":28,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Cited chunk 15 does not establish the downstream-estimate detail; that appears in chunk 16 of an uncited filing."}
+{"sample":24,"id":"GS009","claim_id":29,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":25,"id":"GS009","claim_id":33,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":26,"id":"GS010","claim_id":11,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":27,"id":"GS010","claim_id":21,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"List item supported by the citation at the end of the demand-factor list."}
+{"sample":28,"id":"GS010","claim_id":27,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"List item supported by the citation at the end of the demand-factor list."}
+{"sample":29,"id":"GS014","claim_id":10,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":30,"id":"GS014","claim_id":14,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"The cited chunk discusses Xbox/cloud gaming competition but does not state gaming includes Xbox hardware or the product/service distinction."}
+{"sample":31,"id":"GS015","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited framing statement."}
+{"sample":32,"id":"GS015","claim_id":3,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":33,"id":"GS016","claim_id":6,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":34,"id":"GS016","claim_id":7,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":35,"id":"GS017","claim_id":12,"query_style":"well_specified","judge_supported":false,"manual_supported":true,"note":"Chunk 18 directly states companion or personalized AI may cause harmful over-reliance or dependence."}
+{"sample":36,"id":"GS017","claim_id":21,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":37,"id":"GS017","claim_id":34,"query_style":"well_specified","judge_supported":false,"manual_supported":true,"note":"Chunk 18 directly states increased scrutiny from regulators and lawmakers."}
+{"sample":38,"id":"GS017","claim_id":40,"query_style":"well_specified","judge_supported":false,"manual_supported":true,"note":"List item supported by the citation at the end of the AI regulatory-area list."}
+{"sample":39,"id":"GS018","claim_id":12,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"The answer used grouped #18, #19 citations; cited chunk 18 contains the unintended-consequences statement."}
+{"sample":40,"id":"GS018","claim_id":17,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":41,"id":"GS018","claim_id":22,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":42,"id":"GS018","claim_id":23,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":43,"id":"GS018","claim_id":40,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":44,"id":"GS020","claim_id":20,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"Table row inherits the preceding citation [MSFT 2026-07-29 #37], which contains the construction commitment amount."}
+{"sample":45,"id":"GS021","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited framing summary."}
+{"sample":46,"id":"GS021","claim_id":11,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":47,"id":"GS021","claim_id":16,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":48,"id":"GS024","claim_id":1,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited framing summary."}
+{"sample":49,"id":"GS024","claim_id":2,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited framing summary."}
+{"sample":50,"id":"GS024","claim_id":10,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"List item supported by the citation at the end of the competitor-description list."}

@@ -1,0 +1,140 @@
+import json
+import os
+
+import anthropic
+import pg8000.native
+import voyageai
+from dotenv import load_dotenv
+
+from search import search
+
+
+MAX_ITERATIONS = 12
+DEFAULT_MODEL = "claude-sonnet-5-5"
+SYSTEM_PROMPT = (
+    "Answer SEC filing questions using only passages returned by search_filings. "
+    "Every factual claim must end with a citation in the exact format "
+    "[TICKER YYYY-MM-DD #N], where N is the chunk_index from the supporting tool "
+    "result. For example: [MSFT 2026-07-29 #20]. Cite all introductions, comparisons, "
+    "summaries, and conclusions as well as detail bullets. Cite only chunks returned "
+    "by the tool. State only what appears in those retrieved passages; do not add "
+    "background knowledge about these companies, even if you are confident it is "
+    "correct. If the retrieved passages do not cover part of the question, explicitly "
+    "say that the passages do not establish it rather than filling the gap from memory."
+)
+
+tools = [{
+    "name": "search_filings",
+    "description": (
+        "Search SEC 10-K filings from Apple, Microsoft, and NVIDIA "
+        "(three fiscal years each). Returns relevant passages with "
+        "company, filing date, and relevance score. "
+        "Use a specific, well-formed query; vague queries retrieve poorly. "
+        "When known, name the company, filing year, and topic."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "A specific question about information in the indexed SEC 10-K filings.",
+            },
+            "ticker": {
+                "type": "string",
+                "description": "Optional: AAPL, MSFT, or NVDA to restrict the search",
+            },
+        },
+        "required": ["query"],
+    },
+}]
+
+
+def dispatch_tool(name, tool_input, voyage_client, connection):
+    if name != "search_filings":
+        return json.dumps({"error": f"Unknown tool: {name}"})
+
+    results = search(
+        tool_input["query"],
+        top_k=5,
+        ticker=tool_input.get("ticker"),
+        client=voyage_client,
+        connection=connection,
+    )
+    payload = [
+        {
+            "ticker": result["ticker"],
+            "date": result["filing_date"].isoformat(),
+            "chunk_index": result["chunk_index"],
+            "score": result["relevance_score"],
+            "text": result["text"],
+        }
+        for result in results
+    ]
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def run_agent(question):
+    load_dotenv()
+    claude = anthropic.Anthropic()
+    model = os.getenv("ANTHROPIC_MODEL", DEFAULT_MODEL)
+    voyage_client = voyageai.Client()
+    connection = pg8000.native.Connection(
+        user="postgres",
+        password=os.environ["PGPASSWORD"],
+        host="localhost",
+        port=5432,
+        database="postgres",
+    )
+    messages = [{"role": "user", "content": question}]
+
+    try:
+        for _ in range(MAX_ITERATIONS):
+            response = claude.messages.create(
+                model=model,
+                max_tokens=4096,
+                system=SYSTEM_PROMPT,
+                tools=tools,
+                messages=messages,
+            )
+            messages.append({"role": "assistant", "content": response.content})
+            if response.stop_reason != "tool_use":
+                return "\n".join(
+                    block.text
+                    for block in response.content
+                    if block.type == "text"
+                )
+
+            tool_results = []
+            for block in response.content:
+                if block.type != "tool_use":
+                    continue
+                print(
+                    f"Tool call: {block.name} "
+                    f"query={block.input.get('query')!r} "
+                    f"ticker={block.input.get('ticker') or 'all'}",
+                    flush=True,
+                )
+                try:
+                    result = dispatch_tool(
+                        block.name,
+                        block.input,
+                        voyage_client,
+                        connection,
+                    )
+                except Exception as error:
+                    result = json.dumps({"error": str(error)})
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": result,
+                })
+            messages.append({"role": "user", "content": tool_results})
+
+        return "Stopped after reaching the 10-turn tool-use limit."
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    question = input("Ask a question about the SEC filings: ")
+    print(run_agent(question))

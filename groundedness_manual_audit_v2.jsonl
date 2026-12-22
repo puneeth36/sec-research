@@ -1,0 +1,50 @@
+{"sample":1,"id":"GS001","claim_id":9,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":2,"id":"GS002","claim_id":10,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":3,"id":"GS003","claim_id":7,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":4,"id":"GS003","claim_id":22,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited evidence-limitation statement."}
+{"sample":5,"id":"GS004","claim_id":1,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited framing summary."}
+{"sample":6,"id":"GS004","claim_id":8,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited comparison across filings."}
+{"sample":7,"id":"GS004","claim_id":27,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":8,"id":"GS005","claim_id":28,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited limitation about what was retrieved."}
+{"sample":9,"id":"GS005","claim_id":32,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited limitation about what was retrieved."}
+{"sample":10,"id":"GS006","claim_id":1,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited index metadata claim."}
+{"sample":11,"id":"GS006","claim_id":5,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"The cited chunk does not contain this risk label."}
+{"sample":12,"id":"GS006","claim_id":6,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"The cited chunk does not contain this risk label."}
+{"sample":13,"id":"GS006","claim_id":27,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":14,"id":"GS006","claim_id":40,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":15,"id":"GS006","claim_id":51,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Comparative claim about the retrieved passages is not fully entailed by the cited chunks."}
+{"sample":16,"id":"GS007","claim_id":25,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":17,"id":"GS007","claim_id":29,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited source-framing statement."}
+{"sample":18,"id":"GS008","claim_id":25,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":19,"id":"GS009","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited framing summary."}
+{"sample":20,"id":"GS010","claim_id":3,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":21,"id":"GS010","claim_id":9,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":22,"id":"GS010","claim_id":10,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":23,"id":"GS011","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited framing summary."}
+{"sample":24,"id":"GS011","claim_id":20,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":25,"id":"GS013","claim_id":6,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":26,"id":"GS013","claim_id":10,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited negative claim about what subscriptions are named."}
+{"sample":27,"id":"GS013","claim_id":12,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited limitation statement."}
+{"sample":28,"id":"GS014","claim_id":1,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited segment claim."}
+{"sample":29,"id":"GS014","claim_id":3,"query_style":"vague","judge_supported":false,"manual_supported":true,"note":"The cited chunk includes first-party studios/content, first- and third-party content, games/in-game content; judge false negative."}
+{"sample":30,"id":"GS014","claim_id":12,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":31,"id":"GS015","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited filing-summary statement."}
+{"sample":32,"id":"GS015","claim_id":3,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":33,"id":"GS015","claim_id":8,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":34,"id":"GS015","claim_id":33,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Cited chunk lists political and supply-chain risks but does not directly say political developments will disrupt supply."}
+{"sample":35,"id":"GS016","claim_id":1,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited filing-summary statement."}
+{"sample":36,"id":"GS016","claim_id":24,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":37,"id":"GS017","claim_id":32,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":38,"id":"GS017","claim_id":33,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":39,"id":"GS017","claim_id":48,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":40,"id":"GS018","claim_id":28,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":41,"id":"GS018","claim_id":41,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited synthesis statement."}
+{"sample":42,"id":"GS019","claim_id":1,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Uncited funding summary."}
+{"sample":43,"id":"GS019","claim_id":8,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":44,"id":"GS020","claim_id":18,"query_style":"vague","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":45,"id":"GS020","claim_id":22,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited filing-source comparison."}
+{"sample":46,"id":"GS021","claim_id":6,"query_style":"well_specified","judge_supported":false,"manual_supported":false,"note":"Cited 2025 chunk supports the wording but not the comparison with 2024 wholesalers/retailers."}
+{"sample":47,"id":"GS021","claim_id":8,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":48,"id":"GS021","claim_id":18,"query_style":"well_specified","judge_supported":true,"manual_supported":true,"note":""}
+{"sample":49,"id":"GS022","claim_id":1,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited distribution summary."}
+{"sample":50,"id":"GS024","claim_id":3,"query_style":"vague","judge_supported":false,"manual_supported":false,"note":"Uncited comparison between filings."}
