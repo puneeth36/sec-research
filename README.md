@@ -70,6 +70,7 @@ EDGAR ──▶ fetch ──▶ parse ──▶ chunk ──▶ embed + index (P
 | `search.py` | Vector, keyword, RRF and rerank retrieval |
 | `agent.py` | Tool-calling research agent with citations |
 | `api.py` | FastAPI service: `POST /ask`, `GET /health` |
+| `tracing.py` | Optional OpenTelemetry tracing to Arize Phoenix |
 | `evaluate.py` | Retrieval metrics (Hit@k, Precision@k, MRR, ±1-chunk tolerant) |
 | `groundedness_eval.py` | Claim-level groundedness scoring with an LLM judge |
 | `golden_set.jsonl` | 30 questions: 12 well-specified, 12 vague, 6 unanswerable controls |
@@ -140,6 +141,19 @@ curl -X POST http://127.0.0.1:8000/ask \
   -d '{"question": "How do Apple, Microsoft and NVIDIA each describe supply chain risk?"}'
 ```
 
+### Tracing (optional)
+
+Every agent run can be traced to [Arize Phoenix](https://github.com/Arize-ai/phoenix): Claude calls with token counts, each `search_filings` call, and the retrieval stages inside it (query embedding, vector search, keyword search, rerank), plus the five chunks returned with their scores.
+
+```bash
+docker run -d --name phoenix -e PHOENIX_ENABLE_AUTH=false \
+  -p 127.0.0.1:6006:6006 arizephoenix/phoenix:latest
+```
+
+Add `PHOENIX_TRACING=1` to `.env`, run the agent or the API, and open http://localhost:6006 (project `sec-research`). Tracing is off by default, so CI and normal runs are unaffected. Set `PHOENIX_COLLECTOR_ENDPOINT` to send traces somewhere other than `http://localhost:6006/v1/traces`.
+
+### API response
+
 The response contains `answer` (text with inline citations), `citations` (a list of `{ticker, filing_date, chunk_index}`) and `tool_calls` (each search the agent ran). Questions shorter than 10 characters return 422. A failure in Claude, Voyage or Postgres returns 502.
 
 ## Roadmap
@@ -150,7 +164,7 @@ The response contains `answer` (text with inline citations), `citations` (a list
 - [x] Retrieval and groundedness evals, with the judge validated against human labels
 - [x] `POST /ask` endpoint in a FastAPI service
 - [x] Evals in CI (GitHub Actions): fail the build if groundedness or Hit@5 regresses
-- [ ] Tracing with Arize Phoenix
+- [x] Tracing with Arize Phoenix
 - [ ] Retriever exposed as an MCP server
 - [ ] Hosted deployment (Supabase) and demo
 

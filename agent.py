@@ -7,6 +7,7 @@ import voyageai
 from dotenv import load_dotenv
 
 from search import search
+from tracing import AGENT, TOOL, set_io, setup_tracing, span_kind, tracer
 
 
 MAX_ITERATIONS = 12
@@ -79,8 +80,21 @@ def run_agent(question):
 
 
 def run_agent_with_trace(question):
-    """Return {"answer": str, "tool_calls": [{"name", "query", "ticker"}, ...]}."""
+    """Return {"answer": str, "tool_calls": [{"name", "query", "ticker"}, ...]}.
+
+    With PHOENIX_TRACING=1, each run is one trace in Phoenix (see tracing.py).
+    """
     load_dotenv()
+    setup_tracing()
+    with tracer.start_as_current_span("agent.run", attributes=span_kind(AGENT)) as span:
+        set_io(span, input_value=question)
+        result = _run_agent(question)
+        set_io(span, output_value=result["answer"])
+        span.set_attribute("agent.tool_call_count", len(result["tool_calls"]))
+        return result
+
+
+def _run_agent(question):
     claude = anthropic.Anthropic()
     model = os.getenv("ANTHROPIC_MODEL", DEFAULT_MODEL)
     voyage_client = voyageai.Client()
@@ -127,15 +141,20 @@ def run_agent_with_trace(question):
                     "query": block.input.get("query"),
                     "ticker": block.input.get("ticker"),
                 })
-                try:
-                    result = dispatch_tool(
-                        block.name,
-                        block.input,
-                        voyage_client,
-                        connection,
-                    )
-                except Exception as error:
-                    result = json.dumps({"error": str(error)})
+                with tracer.start_as_current_span(block.name, attributes=span_kind(TOOL)) as tool_span:
+                    tool_span.set_attribute("tool.name", block.name)
+                    set_io(tool_span, input_value=dict(block.input))
+                    try:
+                        result = dispatch_tool(
+                            block.name,
+                            block.input,
+                            voyage_client,
+                            connection,
+                        )
+                    except Exception as error:
+                        result = json.dumps({"error": str(error)})
+                        tool_span.record_exception(error)
+                    set_io(tool_span, output_value=result)
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": block.id,
