@@ -1,8 +1,11 @@
 name: Evals
 
-# Retrieval eval runs on every push. Groundedness eval (agent + LLM judge,
-# ~24 Claude agent runs) runs on pushes to main and on manual trigger.
-# Either one falling below its threshold fails the build.
+# Retrieval eval runs on every push (cheap: ~30 Voyage calls).
+# Groundedness eval (agent + LLM judge, ~24 Claude agent runs) runs:
+#   - on pushes to main that change code or eval data
+#     (*.py, golden_set.jsonl, chunks.jsonl, requirements.txt)
+#   - on manual "Run workflow", on any branch, when run_groundedness is ticked
+# Either eval falling below its threshold fails the build.
 
 on:
   push:
@@ -50,9 +53,11 @@ jobs:
       PYTHONUNBUFFERED: "1"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history, so the push's changed files can be listed
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
@@ -73,18 +78,48 @@ jobs:
       - name: Retrieval eval (gate on Hit@5 and MRR)
         run: python evaluate.py --min-hit-at-5 "$MIN_HIT_AT_5" --min-mrr "$MIN_MRR"
 
+      - name: Detect code or eval-data changes
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # No usable base commit (manual run, new branch, force push): treat as changed.
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ -z "$BEFORE" ] \
+             || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "No usable base commit; treating as a code change."
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Files changed in this push:"
+          git diff --name-only "$BEFORE" "$GITHUB_SHA" | tee changed.txt
+          if grep -qE '(\.py$|^golden_set\.jsonl$|^chunks\.jsonl$|^requirements\.txt$)' changed.txt; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Groundedness eval (gate on claims grounded)
         if: >-
-          github.ref == 'refs/heads/main' &&
-          (github.event_name == 'push' || inputs.run_groundedness)
+          (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+           steps.changes.outputs.code == 'true') ||
+          (github.event_name == 'workflow_dispatch' && inputs.run_groundedness)
         run: >-
           python groundedness_eval.py
           --output ci_groundedness_results.jsonl
           --min-groundedness "$MIN_GROUNDEDNESS"
 
+      - name: Note skipped groundedness eval
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          steps.changes.outputs.code == 'false'
+        run: |
+          echo "### Groundedness eval skipped" >> "$GITHUB_STEP_SUMMARY"
+          echo "No code or eval-data files changed in this push, so the Claude-based eval was not run. Use **Run workflow** to run it manually." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload groundedness audit
         if: always() && hashFiles('ci_groundedness_results.jsonl') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: groundedness-results
           path: ci_groundedness_results.jsonl
