@@ -71,6 +71,7 @@ EDGAR ──▶ fetch ──▶ parse ──▶ chunk ──▶ embed + index (P
 | `agent.py` | Tool-calling research agent with citations |
 | `api.py` | FastAPI service: `POST /ask`, `GET /health` |
 | `tracing.py` | Optional OpenTelemetry tracing to Arize Phoenix |
+| `mcp_server.py` | MCP server (stdio) exposing the retriever to Claude Code or any MCP client |
 | `evaluate.py` | Retrieval metrics (Hit@k, Precision@k, MRR, ±1-chunk tolerant) |
 | `groundedness_eval.py` | Claim-level groundedness scoring with an LLM judge |
 | `golden_set.jsonl` | 30 questions: 12 well-specified, 12 vague, 6 unanswerable controls |
@@ -156,6 +157,24 @@ Add `PHOENIX_TRACING=1` to `.env`, run the agent or the API, and open http://loc
 
 The response contains `answer` (text with inline citations), `citations` (a list of `{ticker, filing_date, chunk_index}`) and `tool_calls` (each search the agent ran). Questions shorter than 10 characters return 422. A failure in Claude, Voyage or Postgres returns 502.
 
+### MCP server
+
+`mcp_server.py` exposes the retriever as an [MCP](https://modelcontextprotocol.io) server, so Claude Code (or any MCP client) can search the filings directly, with no agent loop in between. It has three read-only tools:
+
+| Tool | What it does |
+|---|---|
+| `search_filings(query, ticker?, top_k?)` | Hybrid search + rerank; returns passages with a ready-made citation such as `[MSFT 2026-07-29 #20]`, the relevance score and the text |
+| `get_chunk(ticker, filing_date, chunk_index)` | Full text of one chunk, to check a citation |
+| `list_filings()` | The indexed companies, filing dates and chunk counts |
+
+Register it with Claude Code (use absolute paths; on macOS/Linux the interpreter is `.venv/bin/python`):
+
+```bash
+claude mcp add sec-filings -- /path/to/sec-research/.venv/Scripts/python.exe /path/to/sec-research/mcp_server.py
+```
+
+Then start a new Claude Code session and ask something like "Use sec-filings to compare how Apple and NVIDIA describe supply chain risk". The server reads `.env` from its own folder, needs the same Postgres and Voyage setup as the agent, and is traced to Phoenix when `PHOENIX_TRACING=1`.
+
 ## Roadmap
 
 - [x] Corpus, parsing and chunking
@@ -165,7 +184,7 @@ The response contains `answer` (text with inline citations), `citations` (a list
 - [x] `POST /ask` endpoint in a FastAPI service
 - [x] Evals in CI (GitHub Actions): fail the build if groundedness or Hit@5 regresses
 - [x] Tracing with Arize Phoenix
-- [ ] Retriever exposed as an MCP server
+- [x] Retriever exposed as an MCP server
 - [ ] Hosted deployment (Supabase) and demo
 
 ## Open questions
