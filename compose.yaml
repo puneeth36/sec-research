@@ -1,0 +1,20 @@
+# Local run of the API in Docker, talking to the Postgres (sec-pg) and Phoenix
+# containers through the host.
+#
+#   docker compose up --build            # API on http://localhost:8000
+#   docker compose run --rm api python agent.py
+#
+# Keys and PGPASSWORD come from .env at run time; they are not in the image.
+services:
+  api:
+    build: .
+    image: sec-research
+    env_file: .env
+    environment:
+      # Inside a container "localhost" is the container itself.
+      PGHOST: host.docker.internal
+      PHOENIX_COLLECTOR_ENDPOINT: http://host.docker.internal:6006/v1/traces
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"

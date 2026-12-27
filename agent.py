@@ -2,10 +2,10 @@ import json
 import os
 
 import anthropic
-import pg8000.native
 import voyageai
 from dotenv import load_dotenv
 
+from db import connect
 from search import search
 from tracing import AGENT, TOOL, set_io, setup_tracing, span_kind, tracer
 
@@ -98,13 +98,7 @@ def _run_agent(question):
     claude = anthropic.Anthropic()
     model = os.getenv("ANTHROPIC_MODEL", DEFAULT_MODEL)
     voyage_client = voyageai.Client()
-    connection = pg8000.native.Connection(
-        user="postgres",
-        password=os.environ["PGPASSWORD"],
-        host="localhost",
-        port=5432,
-        database="postgres",
-    )
+    connection = connect()
     messages = [{"role": "user", "content": question}]
     tool_calls = []
 

@@ -9,12 +9,12 @@ from collections import defaultdict
 from pathlib import Path
 
 import anthropic
-import pg8000.native
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
 from agent import DEFAULT_MODEL, run_agent
 from citations import CITATION_PATTERN, citation_keys
+from db import connect
 
 
 GOLDEN_SET_PATH = Path("golden_set.jsonl")
@@ -313,13 +313,7 @@ def main():
         summary["passed_claims"] += record["grounded_claims"]
         summary["total_claims"] += record["total_claims"]
 
-    with pg8000.native.Connection(
-        user="postgres",
-        password=os.environ["PGPASSWORD"],
-        host="localhost",
-        port=5432,
-        database="postgres",
-    ) as connection, results_path.open(
+    with connect() as connection, results_path.open(
         "a" if existing_records else "w",
         encoding="utf-8",
     ) as results_file:

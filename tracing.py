@@ -39,14 +39,17 @@ def tracing_enabled():
     return os.getenv("PHOENIX_TRACING", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
-def setup_tracing():
-    """Install the Phoenix tracer provider once, if PHOENIX_TRACING is on."""
+def setup_tracing(instrument_anthropic=True):
+    """Install the Phoenix tracer provider once, if PHOENIX_TRACING is on.
+
+    instrument_anthropic=False skips tracing Claude calls (and importing the
+    anthropic package), for processes that make none, such as the MCP server.
+    """
     global _configured
     if _configured or not tracing_enabled():
         return
     _configured = True
 
-    from openinference.instrumentation.anthropic import AnthropicInstrumentor
     from phoenix.otel import register
 
     provider = register(
@@ -55,7 +58,10 @@ def setup_tracing():
         batch=True,
         verbose=False,
     )
-    AnthropicInstrumentor().instrument(tracer_provider=provider)
+    if instrument_anthropic:
+        from openinference.instrumentation.anthropic import AnthropicInstrumentor
+
+        AnthropicInstrumentor().instrument(tracer_provider=provider)
 
 
 def span_kind(kind):

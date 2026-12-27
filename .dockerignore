@@ -1,0 +1,7 @@
+# Allowlist: exclude everything, then add back only what the image needs.
+# Keeps .env, .venv, filings/ and anything added later out of the image.
+*
+!requirements.txt
+!*.py
+!golden_set.jsonl
+!chunks.jsonl

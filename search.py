@@ -1,8 +1,8 @@
-import pg8000.native
 import voyageai
 import os
 from dotenv import load_dotenv
 
+from db import connect
 from tracing import (
     CHAIN,
     EMBEDDING,
@@ -61,13 +61,7 @@ def search(query, top_k=5, *, ticker=None, client=None, connection=None):
         load_dotenv()
         client = voyageai.Client()
     if owns_connection:
-        connection = pg8000.native.Connection(
-            user="postgres",
-            password=os.environ["PGPASSWORD"],
-            host="localhost",
-            port=5432,
-            database="postgres",
-        )
+        connection = connect()
 
     try:
         with tracer.start_as_current_span("search", attributes=span_kind(RETRIEVER)) as span:
@@ -165,13 +159,7 @@ def search(query, top_k=5, *, ticker=None, client=None, connection=None):
 def main():
     load_dotenv()
     client = voyageai.Client()
-    connection = pg8000.native.Connection(
-        user="postgres",
-        password=os.environ["PGPASSWORD"],
-        host="localhost",
-        port=5432,
-        database="postgres",
-    )
+    connection = connect()
     queries = [
         "supply chain risk",
         "artificial intelligence investment",

@@ -70,6 +70,8 @@ EDGAR ──▶ fetch ──▶ parse ──▶ chunk ──▶ embed + index (P
 | `search.py` | Vector, keyword, RRF and rerank retrieval |
 | `agent.py` | Tool-calling research agent with citations |
 | `api.py` | FastAPI service: `POST /ask`, `GET /health` |
+| `db.py` | Postgres connection, configured from `PG*` environment variables |
+| `Dockerfile`, `compose.yaml` | Container image for the agent, API and evals; local compose setup |
 | `tracing.py` | Optional OpenTelemetry tracing to Arize Phoenix |
 | `mcp_server.py` | MCP server (stdio) exposing the retriever to Claude Code or any MCP client |
 | `evaluate.py` | Retrieval metrics (Hit@k, Precision@k, MRR, ±1-chunk tolerant) |
@@ -102,6 +104,14 @@ Create a `.env` file in the project root. Never commit it; it is already in `.gi
 ```
 ANTHROPIC_API_KEY=your-anthropic-key
 VOYAGE_API_KEY=your-voyage-key
+PGPASSWORD=the-postgres-password-you-choose-below
+# SEC requires a contact name and email in the User-Agent
+SEC_USER_AGENT=Your Name your-email@example.com
+# Optional: Postgres location, defaults shown
+# PGHOST=localhost
+# PGPORT=5432
+# PGUSER=postgres
+# PGDATABASE=postgres
 # Optional: override the default Claude model
 # ANTHROPIC_MODEL=
 ```
@@ -142,6 +152,17 @@ Open http://127.0.0.1:8000/docs for interactive docs, or call it directly:
 curl -X POST http://127.0.0.1:8000/ask \
   -H "Content-Type: application/json" \
   -d '{"question": "How do Apple, Microsoft and NVIDIA each describe supply chain risk?"}'
+```
+
+### Run with Docker
+
+The agent and API also run in a container, useful where native Python packages are blocked (for example by Windows Smart App Control) and the basis for deployment. The image contains code and data only; keys come from `.env` at run time, and `.dockerignore` is an allowlist so `.env` can never be copied in.
+
+```bash
+docker build -t sec-research .
+docker compose up -d                          # API on http://127.0.0.1:8000, talks to sec-pg via host.docker.internal
+docker compose run --rm api python agent.py   # ask the agent from the terminal
+docker compose down
 ```
 
 ### Tracing (optional)

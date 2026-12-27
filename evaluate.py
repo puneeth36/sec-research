@@ -5,11 +5,11 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
-import pg8000.native
 import voyageai
 import os
 from dotenv import load_dotenv
 
+from db import connect
 from search import search
 
 
@@ -77,13 +77,7 @@ def main():
         questions = [json.loads(line) for line in source if line.strip()]
 
     client = voyageai.Client()
-    connection = pg8000.native.Connection(
-        user="postgres",
-        password=os.environ["PGPASSWORD"],
-        host="localhost",
-        port=5432,
-        database="postgres",
-    )
+    connection = connect()
     metrics = defaultdict(lambda: defaultdict(list))
     distributions = defaultdict(lambda: {"top_scores": [], "keyword_counts": []})
 

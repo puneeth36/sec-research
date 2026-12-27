@@ -1,20 +1,15 @@
 import json
 import os
 
-import pg8000.native
 import voyageai
 from dotenv import load_dotenv
+
+from db import connect
 
 
 load_dotenv()
 
-conn = pg8000.native.Connection(
-    user="postgres",
-    password=os.environ["PGPASSWORD"],
-    host="localhost",
-    port=5432,
-    database="postgres",
-)
+conn = connect()
 
 conn.run("CREATE EXTENSION IF NOT EXISTS vector")
 conn.run("""

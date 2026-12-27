@@ -13,11 +13,11 @@ Nothing may be printed to stdout: stdout carries the MCP protocol.
 """
 
 import os
+import sys
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
-import pg8000.native
 import voyageai
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer
@@ -25,12 +25,18 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from db import connect
 from search import search
 from tracing import setup_tracing
 
 # The client may start this process from any working directory.
 load_dotenv(Path(__file__).with_name(".env"))
-setup_tracing()
+# This server makes no Claude calls, so it skips Anthropic instrumentation.
+# Tracing is optional: if it fails to start, keep serving without it.
+try:
+    setup_tracing(instrument_anthropic=False)
+except Exception as exc:
+    print(f"Tracing disabled: {type(exc).__name__}: {exc}", file=sys.stderr)
 
 Ticker = Literal["AAPL", "MSFT", "NVDA"]
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -54,15 +60,6 @@ def voyage_client():
         _voyage_client = voyageai.Client()
     return _voyage_client
 
-
-def connect():
-    return pg8000.native.Connection(
-        user="postgres",
-        password=os.environ["PGPASSWORD"],
-        host="localhost",
-        port=5432,
-        database="postgres",
-    )
 
 
 def citation(ticker, filing_date, chunk_index):
