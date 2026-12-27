@@ -165,6 +165,34 @@ docker compose run --rm api python agent.py   # ask the agent from the terminal
 docker compose down
 ```
 
+### Hosted database (Supabase)
+
+The index also runs on a hosted [Supabase](https://supabase.com) Postgres with pgvector; the API runs in Docker against it. Retrieval on Supabase matches the local database exactly (Hit@5 0.667, MRR 0.518).
+
+1. Create a Supabase project and enable the `vector` extension (Database → Extensions).
+2. From **Connect**, use the **Session pooler** (IPv4; the direct connection is IPv6-only on the free plan, and transaction mode does not support prepared statements).
+3. Download the CA certificate (Database Settings → SSL Configuration) and save it as `supabase-ca.crt` in the project root.
+4. Create `.env.supabase` (gitignored, like every `.env.*` file):
+
+   ```
+   PGHOST=aws-0-<region>.pooler.supabase.com
+   PGPORT=5432
+   PGUSER=postgres.<project-ref>
+   PGDATABASE=postgres
+   PGPASSWORD=<database password>
+   PGSSLMODE=verify-full
+   ```
+
+5. Load the index and start the API:
+
+   ```bash
+   docker build -t sec-research .
+   docker compose --profile supabase run --rm api-supabase python index.py   # embeds and loads 641 chunks
+   docker compose --profile supabase up -d api-supabase                      # API on http://127.0.0.1:8001
+   ```
+
+`PGSSLMODE=verify-full` checks the server certificate against `supabase-ca.crt` and the host name before the password is sent; `require` would encrypt without checking who the server is.
+
 ### Tracing (optional)
 
 Every agent run can be traced to [Arize Phoenix](https://github.com/Arize-ai/phoenix): Claude calls with token counts, each `search_filings` call, and the retrieval stages inside it (query embedding, vector search, keyword search, rerank), plus the five chunks returned with their scores.
@@ -208,7 +236,8 @@ Then start a new Claude Code session and ask something like "Use sec-filings to 
 - [x] Evals in CI (GitHub Actions): fail the build if groundedness or Hit@5 regresses
 - [x] Tracing with Arize Phoenix
 - [x] Retriever exposed as an MCP server
-- [ ] Hosted deployment (Supabase) and demo
+- [x] Hosted database (Supabase), API in Docker
+- [ ] Demo video and write-up
 
 ## Open questions
 

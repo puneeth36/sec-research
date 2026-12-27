@@ -1,8 +1,14 @@
 # Local run of the API in Docker, talking to the Postgres (sec-pg) and Phoenix
 # containers through the host.
 #
-#   docker compose up --build            # API on http://localhost:8000
+#   docker build -t sec-research .       # build first (compose --build needs extra permission here)
+#   docker compose up -d                 # API on http://localhost:8000
 #   docker compose run --rm api python agent.py
+#
+# Same image against Supabase (settings in .env.supabase, which is gitignored):
+#
+#   docker compose --profile supabase up -d api-supabase   # API on http://localhost:8001
+#   docker compose run --rm api-supabase python index.py   # load the index into Supabase
 #
 # Keys and PGPASSWORD come from .env at run time; they are not in the image.
 services:
@@ -18,3 +24,20 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8000:8000"
+
+  api-supabase:
+    profiles: [supabase]
+    image: sec-research
+    env_file:
+      - path: .env
+      - path: .env.supabase   # overrides PG* from .env; later files win
+        required: false
+    environment:
+      PGSSLROOTCERT: /app/supabase-ca.crt
+      PHOENIX_COLLECTOR_ENDPOINT: http://host.docker.internal:6006/v1/traces
+    volumes:
+      - ./supabase-ca.crt:/app/supabase-ca.crt:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8001:8000"

@@ -1,4 +1,5 @@
 .env
+.env.*
 *.key
 *.pem
 secrets/
@@ -24,3 +25,6 @@ filings/
 groundedness_results_incomplete.jsonl
 # CI groundedness output (uploaded as a workflow artifact)
 ci_groundedness_results.jsonl
+
+# Supabase CA certificate (public, but each user downloads their own; see README)
+supabase-ca.crt
