@@ -6,6 +6,8 @@ A research assistant over SEC 10-K filings. Ask a question in plain English, for
 
 It is paired with an evaluation harness that measures **retrieval precision**, **answer groundedness** and **judge agreement**.
 
+**Demo (3 minutes):** [watch on LinkedIn](https://lnkd.in/p/gtD4uYYN) · **Write-up:** [how it was built and measured](WRITEUP.md)
+
 ## Results
 
 | Metric | Value |
@@ -237,7 +239,7 @@ Then start a new Claude Code session and ask something like "Use sec-filings to 
 - [x] Tracing with Arize Phoenix
 - [x] Retriever exposed as an MCP server
 - [x] Hosted database (Supabase), API in Docker
-- [ ] Demo video and write-up
+- [x] Demo video and write-up
 
 ## Open questions
 
