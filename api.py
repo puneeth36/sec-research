@@ -1,17 +1,10 @@
-import re
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from agent import run_agent_with_trace
+from citations import citation_keys
 
 app = FastAPI(title="SEC Filings Research Agent")
-
-# Same format the agent is instructed to use, e.g. [MSFT 2026-07-29 #20]
-# or grouped [MSFT 2026-07-29 #20, #21]. Kept in step with groundedness_eval.py.
-CITATION_PATTERN = re.compile(
-    r"\[(AAPL|MSFT|NVDA) (\d{4}-\d{2}-\d{2}) (#\d+(?:\s*,\s*#\d+)*)\]"
-)
 
 
 class AskRequest(BaseModel):
@@ -37,18 +30,16 @@ class AskResponse(BaseModel):
 
 
 def parse_citations(answer: str) -> list[Citation]:
-    """Unique citations in order of first appearance; grouped #N, #M are expanded."""
+    """Unique citations in order of first appearance; grouped forms are expanded (see citations.py)."""
     seen = set()
     citations = []
-    for match in CITATION_PATTERN.finditer(answer):
-        ticker, filing_date, chunk_group = match.groups()
-        for chunk_index in re.findall(r"#(\d+)", chunk_group):
-            key = (ticker, filing_date, int(chunk_index))
-            if key not in seen:
-                seen.add(key)
-                citations.append(
-                    Citation(ticker=ticker, filing_date=filing_date, chunk_index=int(chunk_index))
-                )
+    for key in citation_keys(answer):
+        if key not in seen:
+            seen.add(key)
+            ticker, filing_date, chunk_index = key
+            citations.append(
+                Citation(ticker=ticker, filing_date=filing_date, chunk_index=chunk_index)
+            )
     return citations
 
 

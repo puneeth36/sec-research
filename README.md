@@ -74,6 +74,8 @@ EDGAR ──▶ fetch ──▶ parse ──▶ chunk ──▶ embed + index (P
 | `mcp_server.py` | MCP server (stdio) exposing the retriever to Claude Code or any MCP client |
 | `evaluate.py` | Retrieval metrics (Hit@k, Precision@k, MRR, ±1-chunk tolerant) |
 | `groundedness_eval.py` | Claim-level groundedness scoring with an LLM judge |
+| `citations.py` | Citation parser shared by the API and the groundedness eval |
+| `test_citations.py` | Parser tests, run in CI on every push (`python test_citations.py`) |
 | `golden_set.jsonl` | 30 questions: 12 well-specified, 12 vague, 6 unanswerable controls |
 | `baseline_results.txt` | Retrieval results at each pipeline stage |
 | `groundedness_results*.jsonl` | Groundedness runs (the `_pre_*` files are earlier runs, kept for comparison) |

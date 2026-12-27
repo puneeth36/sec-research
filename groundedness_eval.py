@@ -14,13 +14,11 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 
 from agent import DEFAULT_MODEL, run_agent
+from citations import CITATION_PATTERN, citation_keys
 
 
 GOLDEN_SET_PATH = Path("golden_set.jsonl")
 RESULTS_PATH = Path("groundedness_results.jsonl")
-CITATION_PATTERN = re.compile(
-    r"\[(AAPL|MSFT|NVDA) (\d{4}-\d{2}-\d{2}) (#\d+(?:\s*,\s*#\d+)*)\]"
-)
 LIST_MARKER = re.compile(r"^(\s*)(?:[-*+]\s+|\d+[.)]\s+)(.*)$")
 JUDGE_SYSTEM = (
     "For every supplied claim_id, decide whether the text is a factual claim and, if "
@@ -42,12 +40,10 @@ class GroundednessReview(BaseModel):
 
 
 def citation_references(text):
-    references = []
-    for match in CITATION_PATTERN.finditer(text):
-        ticker, filing_date, chunk_group = match.groups()
-        for chunk_index in re.findall(r"#(\d+)", chunk_group):
-            references.append(f"[{ticker} {filing_date} #{chunk_index}]")
-    return references
+    return [
+        f"[{ticker} {filing_date} #{chunk_index}]"
+        for ticker, filing_date, chunk_index in citation_keys(text)
+    ]
 
 
 def fetch_cited_sources(answer, connection):
