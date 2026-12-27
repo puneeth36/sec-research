@@ -81,7 +81,7 @@ jobs:
       - name: Retrieval eval (gate on Hit@5 and MRR)
         run: python evaluate.py --min-hit-at-5 "$MIN_HIT_AT_5" --min-mrr "$MIN_MRR"
 
-      - name: Detect code or eval-data changes
+      - name: Detect changes that can affect answers
         id: changes
         env:
           BEFORE: ${{ github.event.before }}
@@ -96,7 +96,10 @@ jobs:
           fi
           echo "Files changed in this push:"
           git diff --name-only "$BEFORE" "$GITHUB_SHA" | tee changed.txt
-          if grep -qE '(\.py$|^golden_set\.jsonl$|^chunks\.jsonl$|^requirements\.txt$)' changed.txt; then
+          # Only files that can change an answer or how it is scored. Others (db.py,
+          # tracing.py, mcp_server.py, docs) skip the paid eval; the retrieval gate
+          # still runs on every push and imports search.py, db.py and tracing.py.
+          if grep -qE '^(agent|search|index|citations|groundedness_eval)\.py$|^golden_set\.jsonl$|^chunks\.jsonl$|^requirements\.txt$' changed.txt; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
@@ -118,7 +121,7 @@ jobs:
           steps.changes.outputs.code == 'false'
         run: |
           echo "### Groundedness eval skipped" >> "$GITHUB_STEP_SUMMARY"
-          echo "No code or eval-data files changed in this push, so the Claude-based eval was not run. Use **Run workflow** to run it manually." >> "$GITHUB_STEP_SUMMARY"
+          echo "No file that can affect answers changed in this push (agent, retrieval, index, parser, judge, eval data or dependencies), so the Claude-based eval was not run. Use **Run workflow** to run it manually." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload groundedness audit
         if: always() && hashFiles('ci_groundedness_results.jsonl') != ''

@@ -33,9 +33,9 @@ Every push runs the golden set through GitHub Actions ([`.github/workflows/evals
 | --- | --- | --- | --- |
 | Retrieval Hit@5 (strict) | every push | 0.667 | 0.625 |
 | Retrieval MRR (strict) | every push | 0.518 | 0.48 |
-| Groundedness (claims supported by retrieved chunks) | push to `main` that changes code or eval data (`*.py`, `golden_set.jsonl`, `chunks.jsonl`, `requirements.txt`); manual runs | 89.0% | 85% |
+| Groundedness (claims supported by retrieved chunks) | push to `main` that changes a file able to affect answers (`agent.py`, `search.py`, `index.py`, `citations.py`, `groundedness_eval.py`, `golden_set.jsonl`, `chunks.jsonl`, `requirements.txt`); manual runs | 89.0% | 85% |
 
-The workflow starts a throwaway pgvector container, rebuilds the index from `chunks.jsonl`, and runs `evaluate.py` and `groundedness_eval.py` with threshold flags. Results appear in the job summary, and the per-claim groundedness audit is uploaded as an artifact. The thresholds allow for one retrieval miss and normal LLM variance.
+The workflow starts a throwaway pgvector container, rebuilds the index from `chunks.jsonl`, and runs `evaluate.py` and `groundedness_eval.py` with threshold flags. Results appear in the job summary, and the per-claim groundedness audit is uploaded as an artifact. The thresholds allow for one retrieval miss and normal LLM variance. Citation parser tests also run on every push. The groundedness eval calls Claude for every golden question (a few dollars per run), so changes that cannot affect answers, such as `db.py`, `tracing.py`, `mcp_server.py`, `api.py`, Docker files or docs, skip it; use **Run workflow** to run it on demand.
 
 ## How it works
 
