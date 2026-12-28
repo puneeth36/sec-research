@@ -25,7 +25,12 @@ SYSTEM_PROMPT = (
     "A claim that something changed, is new, or was dropped compares filings, so cite "
     "a passage from each filing compared, in one bracket, e.g. "
     "[AAPL 2025-10-31 #8; 2026-11-03 #9]. Search each year you compare; if you have "
-    "no passage from one of them, say the comparison is not established."
+    "no passage from one of them, say the comparison is not established. Saying that "
+    "something did not change is a comparison too: say it only when you have the "
+    "relevant passage from each year. Not finding a difference in the passages you "
+    "retrieved does not show there is none, so say what the passages do and don't "
+    "cover. The opening summary sentence of an answer needs citations like any other "
+    "claim. After a table, cite its sources on a line starting 'Sources:'."
 )
 
 tools = [{

@@ -49,7 +49,9 @@ server = MCPServer(
         "passages with the 'citation' field it returns, e.g. [MSFT 2026-07-29 #20]. "
         "If no passage supports an answer, say so instead of guessing. A claim that "
         "something changed, is new or was dropped needs a cited passage from each "
-        "filing compared; if one year is missing, say the comparison is not established."
+        "filing compared; if one year is missing, say the comparison is not established. "
+        "That includes saying something did not change: not finding a difference in "
+        "the passages retrieved does not show there is none."
     ),
 )
 

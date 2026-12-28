@@ -21,6 +21,12 @@ GOLDEN_SET_PATH = Path("golden_set.jsonl")
 RESULTS_PATH = Path("groundedness_results.jsonl")
 CHANGE_GROUP = "change_over_time"
 LIST_MARKER = re.compile(r"^(\s*)(?:[-*+]\s+|\d+[.)]\s+)(.*)$")
+# A line right after a table that says where its numbers come from.
+TABLE_SOURCE_NOTE = re.compile(
+    r"^\s*[*_]*(?:sources?|data|figures)\s*[*_]*:"
+    r"|^\s*the\b.{0,60}\b(?:figures|numbers|values|data)\b.{0,30}\b(?:are|come|comes|is)\s+from\b",
+    re.IGNORECASE,
+)
 JUDGE_SYSTEM = (
     "For every supplied claim_id, decide whether the text is a factual claim and, if "
     "so, whether all its material details are entailed by the cited chunk text supplied "
@@ -138,7 +144,18 @@ def extract_claim_units(answer):
             append_claims(node["text"], node["effective_citations"])
             emit_list(node["children"])
 
+    # Table rows left with no citation wait for the next paragraph: a source note
+    # right after a table ("Sources: [...]", "The 2024 figures are from [...]")
+    # applies to its rows.
+    uncited_table_rows = []
     for paragraph in paragraphs:
+        if uncited_table_rows:
+            first_line = paragraph[0]
+            note_citations = citation_references(first_line)
+            if note_citations and TABLE_SOURCE_NOTE.match(first_line):
+                for unit in uncited_table_rows:
+                    unit["citations"] = list(dict.fromkeys(note_citations))
+            uncited_table_rows = []
         index = 0
         previous_text = ""
         previous_citations = []
@@ -180,6 +197,7 @@ def extract_claim_units(answer):
                     and sum(bool(references) for references in row_references) == 1
                 ):
                     inherited = row_references[-1]
+                first_row_unit = len(units)
                 for row, references in zip(table, row_references):
                     clean_row = CITATION_PATTERN.sub("", row).strip().strip("|")
                     cells = [cell.strip() for cell in clean_row.split("|")]
@@ -193,6 +211,9 @@ def extract_claim_units(answer):
                         " | ".join(cell for cell in cells if cell),
                         references or inherited,
                     )
+                table_units = units[first_row_unit:]
+                if index == len(paragraph) and not any(unit["citations"] for unit in table_units):
+                    uncited_table_rows = table_units
                 previous_text = table[-1]
                 previous_citations = citation_references(previous_text) or references
                 continue
