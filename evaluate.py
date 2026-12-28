@@ -15,6 +15,9 @@ from search import search
 
 GOLDEN_SET_PATH = Path("golden_set.jsonl")
 RESULTS_PER_QUESTION = 5
+# Questions about how something changed between filings. Reported separately and
+# not gated yet, so the gated baseline stays comparable with earlier runs.
+CHANGE_GROUP = "change_over_time"
 
 
 def evidence_key(item):
@@ -114,6 +117,14 @@ def main():
                     results and matches_evidence(results[0], expected, tolerance=1)
                 )
                 adjacent_hit_at_5 = adjacent["recall_at_5"] > 0
+                if group == CHANGE_GROUP:
+                    # Share of the expected filings (years) with any passage in the
+                    # top results: a change claim needs evidence from each of them.
+                    expected_filings = {(ticker, date) for ticker, date, _ in expected}
+                    found_filings = {evidence_key(result)[:2] for result in results}
+                    coverage = len(expected_filings & found_filings) / len(expected_filings)
+                    metrics[group]["filing_coverage"].append(coverage)
+                    print(f"  filings covered={coverage:.3f}")
                 print(
                     f"  strict Hit@1/5={strict_hit_at_1}/{strict_hit_at_5}; "
                     f"adjacent Hit@1/5={adjacent_hit_at_1}/{adjacent_hit_at_5}"
@@ -190,9 +201,33 @@ def main():
         )
         print(f"{group} {count} | {strict_summary} | {adjacent_summary}")
 
+    change = metrics[CHANGE_GROUP]
+    change_count = len(change["strict_mrr"])
+    change_summary = ""
+    if change_count:
+        def mean(values):
+            return sum(values) / len(values)
+
+        print(f"\nCHANGE-OVER-TIME RETRIEVAL (not gated, n={change_count})")
+        print(
+            f"strict Hit@5={mean(change['strict_hit_at_5']):.3f} "
+            f"Recall@5={mean(change['strict_recall_at_5']):.3f} "
+            f"MRR={mean(change['strict_mrr']):.3f}; "
+            f"adjacent Recall@5={mean(change['adjacent_recall_at_5']):.3f}; "
+            f"filings covered={mean(change['filing_coverage']):.3f}"
+        )
+        change_summary = (
+            f"\nChange-over-time questions (not gated, n={change_count}): "
+            f"Hit@5 {mean(change['strict_hit_at_5']):.3f}, "
+            f"Recall@5 {mean(change['strict_recall_at_5']):.3f}, "
+            f"filings covered {mean(change['filing_coverage']):.3f}\n"
+        )
+
     print("\nTOP SCORE AND KEYWORD-MATCH DISTRIBUTIONS")
-    for group in ("well_specified", "vague", "unanswerable_control"):
+    for group in ("well_specified", "vague", CHANGE_GROUP, "unanswerable_control"):
         values = distributions[group]
+        if not values["top_scores"]:
+            continue
         print(
             f"{group} n={len(values['top_scores'])}: top_score "
             f"{describe(values['top_scores'])}; keyword_matches "
@@ -228,6 +263,7 @@ def main():
         "| Metric | Value | Threshold | Result |\n| --- | --- | --- | --- |\n"
         + ("\n".join(rows) if rows else f"| Hit@5 | {hit_at_5:.3f} | – | – |\n| MRR | {mrr:.3f} | – | – |")
         + "\n"
+        + change_summary
     )
     if failed:
         sys.exit(1)

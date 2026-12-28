@@ -19,6 +19,7 @@ from db import connect
 
 GOLDEN_SET_PATH = Path("golden_set.jsonl")
 RESULTS_PATH = Path("groundedness_results.jsonl")
+CHANGE_GROUP = "change_over_time"
 LIST_MARKER = re.compile(r"^(\s*)(?:[-*+]\s+|\d+[.)]\s+)(.*)$")
 JUDGE_SYSTEM = (
     "For every supplied claim_id, decide whether the text is a factual claim and, if "
@@ -396,6 +397,20 @@ def main():
         f"overall n={len(all_fractions)}: mean answer groundedness={macro:.1%}; "
         f"claims grounded={all_passed}/{all_claims} ({micro:.1%})"
     )
+    # Change-over-time questions: reported on their own, not in the gate yet, so the
+    # gated number stays comparable with earlier runs.
+    change = summaries[CHANGE_GROUP]
+    change_line = ""
+    if change["answers"]:
+        change_fraction = (
+            change["passed_claims"] / change["total_claims"]
+            if change["total_claims"] else 0.0
+        )
+        change_line = (
+            f"{CHANGE_GROUP} n={change['answers']} (not gated): claims grounded="
+            f"{change['passed_claims']}/{change['total_claims']} ({change_fraction:.1%})"
+        )
+        print(change_line)
     print(f"Per-claim audit saved to {results_path}")
 
     if args.min_groundedness is not None:
@@ -413,6 +428,7 @@ def main():
                     "| Metric | Value | Threshold | Result |\n| --- | --- | --- | --- |\n"
                     f"| Claims grounded | {all_passed}/{all_claims} ({micro:.1%}) | "
                     f"{args.min_groundedness:.1%} | {'✅' if passed_gate else '❌'} |\n"
+                    + (f"\n{change_line}\n" if change_line else "")
                 )
         if not passed_gate:
             sys.exit(1)

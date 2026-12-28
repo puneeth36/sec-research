@@ -47,7 +47,9 @@ server = MCPServer(
         "Search 10-K filings from Apple (AAPL), Microsoft (MSFT) and NVIDIA (NVDA), "
         "three fiscal years each. Use search_filings with a specific query, and cite "
         "passages with the 'citation' field it returns, e.g. [MSFT 2026-07-29 #20]. "
-        "If no passage supports an answer, say so instead of guessing."
+        "If no passage supports an answer, say so instead of guessing. A claim that "
+        "something changed, is new or was dropped needs a cited passage from each "
+        "filing compared; if one year is missing, say the comparison is not established."
     ),
 )
 

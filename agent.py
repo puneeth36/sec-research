@@ -21,7 +21,11 @@ SYSTEM_PROMPT = (
     "by the tool. State only what appears in those retrieved passages; do not add "
     "background knowledge about these companies, even if you are confident it is "
     "correct. If the retrieved passages do not cover part of the question, explicitly "
-    "say that the passages do not establish it rather than filling the gap from memory."
+    "say that the passages do not establish it rather than filling the gap from memory. "
+    "A claim that something changed, is new, or was dropped compares filings, so cite "
+    "a passage from each filing compared, in one bracket, e.g. "
+    "[AAPL 2025-10-31 #8; 2026-11-03 #9]. Search each year you compare; if you have "
+    "no passage from one of them, say the comparison is not established."
 )
 
 tools = [{
